@@ -113,7 +113,7 @@ exports/acme-shop/
 ├── agents/
 │   ├── lib/                          ← team.sh, roster.sh, tui.sh
 │   ├── _authoring/                   ← come si scrive un'anima
-│   ├── claude-hooks/                 ← hook di stato automatico, opzionali
+│   ├── claude-hooks/                 ← hook di stato automatico
 │   ├── giulia/  marco/  luca/  …     ← una cartella per persona
 │   └── *.sh                          ← msg, ack, setstatus, qtask, hire, …
 ├── catalog/                          ← roles.json e templates/, per assumere in futuro
@@ -180,4 +180,6 @@ Crea la cartella, aggiorna il manifest, registra inbox e coda. Da quel momento t
 
 **Vuoi lanciare gli script senza toccare iTerm2** — `OFFICE_NO_ITERM=1` salta la consegna e lascia solo log e inbox.
 
-**La dashboard non si aggiorna da sola mentre gli agenti lavorano** — lo stato cambia solo quando qualcuno chiama `setstatus.sh`. Per renderlo automatico registra gli hook in `agents/claude-hooks/`: vedi [Architettura](architettura.md#hook-di-stato-automatico).
+**La dashboard non si aggiorna da sola mentre gli agenti lavorano** — gli hook di stato sono registrati da `setup.sh` e si attivano solo nelle sessioni avviate con `launch.sh` o `iterm.sh`, che esportano `OFFICE_AGENT`. Un `claude` lanciato a mano non li attiva: vedi [Architettura](architettura.md#hook-di-stato-automatico). Nei progetti generati prima della 1.14.3 gli hook vanno registrati a mano.
+
+**`Errore: <Nome> è già in esecuzione`** — quell'agente ha già una sessione aperta, in un'altra finestra. Se sei sicuro di averla chiusa, il pidfile in `shared-context/run/` si ignora da solo quando il processo non esiste più.

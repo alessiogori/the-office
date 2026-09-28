@@ -31,7 +31,7 @@ La distinzione portante.
 
 **Perché l'identità viene dal nome e non dal ruolo.** Se l'id fosse lo slug del ruolo, due backend engineer nello stesso team sarebbero impossibili, o diventerebbero `backend-1` e `backend-2`. Un messaggio come `./agents/msg.sh backend-1 qa-2 "..."` perde esattamente l'effetto squadra che è il senso del progetto.
 
-## Le tre librerie
+## Le librerie
 
 Divise per **frequenza d'uso**, non per argomento.
 
@@ -63,6 +63,18 @@ La caricano solo `setup.sh` e `hire.sh`. Conosce il catalogo e sa costruire una 
 | `roster_next_color <team.json>` | Un colore non ancora usato dal team |
 | `roster_generate_person <slug> <nome> <id> <dir>` | Crea la cartella persona con tutti i suoi file, in un solo processo python |
 
+### `agents/lib/runtime.sh` — chi è già in esecuzione
+
+La caricano `launch.sh` e `iterm.sh`, per non avviare due volte la stessa persona.
+
+| Funzione | Cosa fa |
+|----------|---------|
+| `runtime_pid <id>` | Il pid della sessione aperta; fallisce se non ce n'è una |
+| `runtime_is_running <id>` | 0 se l'agente ha una sessione claude viva |
+| `runtime_claim <id> <pid>` | Registra il pid in `run/<id>.pid`, via temporaneo e rename |
+
+`launch.sh` registra il proprio pid e poi fa `exec claude`, quindi il pid registrato è quello della sessione. Un pidfile conta solo se il processo è vivo **ed è claude**: un pidfile rimasto da una sessione chiusa, o un pid riusato dal sistema, non blocca nulla. Il controllo guarda il processo e non il titolo della finestra iTerm2, perché il titolo lo può cambiare la shell.
+
 ### `agents/lib/tui.sh` — le schermate
 
 Solo i percorsi interattivi. **Ogni comando ha una forma ad argomenti che non la usa**: è ciò che rende il sistema testabile senza pilotare una TUI, e utilizzabile su una macchina senza `gum`.
@@ -76,6 +88,7 @@ Solo i percorsi interattivi. **Ogni comando ha una forma ad argomenti che non la
 | `MSG-LOG.jsonl` | `msg.sh`, `ack.sh` | append-only, eventi `SENT` e `ACK` |
 | `inbox/<id>/` | `msg.sh` | un file markdown per messaggio |
 | `queues/<id>.json` | `qtask.sh` | array di task pendenti |
+| `run/<id>.pid` | `launch.sh` | pid della sessione aperta, fuori da git |
 
 ### Due invarianti
 
@@ -157,7 +170,7 @@ Questo vincolo è costato la riscrittura di `iterm.sh`, che era zsh con `typeset
 
 `agents/claude-hooks/pre-tool.sh` (PreToolUse) e `stop.sh` (Stop) chiamano `setstatus.sh` per marcare l'agente WORKING/IDLE senza intervento manuale. Richiedono `OFFICE_AGENT=<id>` nell'ambiente; senza quella variabile escono in silenzio, quindi una sessione Claude Code qualunque nello stesso progetto non li attiva.
 
-`setup.sh` li copia in ogni bundle, ma non li registra: toccare il `.claude/settings.json` di un progetto è una decisione di chi lo possiede. Per attivarli:
+`setup.sh` li copia in ogni bundle e li registra nel `.claude/settings.json` del progetto. Se il file esiste già viene integrato: permessi e hook preesistenti restano, e gli hook di the-office non vengono mai aggiunti due volte. `launch.sh` esporta `OFFICE_AGENT`, quindi ogni agente avviato con `launch.sh` o `iterm.sh` aggiorna il proprio stato da solo. La registrazione risultante è:
 
 ```json
 {
@@ -170,18 +183,19 @@ Questo vincolo è costato la riscrittura di `iterm.sh`, che era zsh con `typeset
 }
 ```
 
-e avvia la sessione con `OFFICE_AGENT=<id> claude`. Il task mostrato in dashboard sarà il nome del tool in uso: meno descrittivo di un `setstatus.sh` manuale, ma sempre aggiornato.
+Una sessione avviata a mano la attiva con `OFFICE_AGENT=<id> claude`. Il task mostrato in dashboard sarà il nome del tool in uso: meno descrittivo di un `setstatus.sh` manuale, ma sempre aggiornato.
 
 ## Cosa finisce in un bundle
 
 | Percorso | Nel bundle | Note |
 |----------|-----------|------|
 | `agents/*.sh`, `agents/lib/` | sì | |
-| `agents/claude-hooks/` | sì | da registrare a mano |
+| `agents/claude-hooks/` | sì | registrati in `.claude/settings.json` |
 | `agents/_authoring/SOUL-AUTHORING.md` | sì | copiato da `catalog/SOUL-AUTHORING.md` |
 | `catalog/roles.json`, `catalog/templates/` | sì | per `hire.sh` |
 | `catalog/souls/` | no | le anime dei ruoli scelti sono già nelle cartelle persona |
 | `.claude/commands/` | no | sono scritti per il team di questo repo |
+| `.claude/settings.json` | generato | registra gli hook di stato |
 | `CLAUDE.md`, `AGENTS.md`, `GEMINI.md` | rigenerati | dal manifest del progetto |
 | `tests/`, `docs/`, `examples/` | no | |
 

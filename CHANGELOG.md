@@ -25,6 +25,30 @@ corrispondente.
 
 ---
 
+## [1.14.3] — 2026-09-28
+
+### Aggiunto
+- `agents/lib/runtime.sh`: sa quali agenti hanno una sessione Claude Code
+  aperta, tramite `shared-context/run/<id>.pid` (fuori da git). Il pidfile
+  conta solo se il processo è vivo ed è claude.
+- `setup.sh` registra gli hook di stato nel `.claude/settings.json` del
+  progetto generato, integrando un file già presente senza duplicare nulla.
+
+### Modificato
+- `launch.sh` rifiuta di avviare un agente che ha già una sessione aperta,
+  registra il pid e fa `exec claude`, ed esporta `OFFICE_AGENT`: gli hook di
+  stato ora funzionano senza configurazione manuale.
+- `iterm.sh` non apre una seconda finestra per un agente già in esecuzione;
+  con `all` apre solo quelle che mancano.
+
+### Corretto
+- Lanciare due volte lo stesso agente apriva due sessioni parallele sulla
+  stessa persona, con messaggi recapitati a una finestra a caso.
+- `AGENT-STATUS.json` restava in STANDBY anche con gli agenti al lavoro,
+  perché gli hook non erano registrati né attivati.
+
+---
+
 ## [1.14.2] — 2026-09-28
 
 ### Modificato

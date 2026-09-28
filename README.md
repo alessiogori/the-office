@@ -206,7 +206,7 @@ tuo-progetto/
 │   ├── launch.sh                ← avvia un agente
 │   ├── dashboard.sh             ← stato del team
 │   ├── live-dashboard.sh        ← stato del team in refresh continuo
-│   ├── claude-hooks/            ← hook di stato automatico (opzionali)
+│   ├── claude-hooks/            ← hook di stato automatico
 │   ├── _authoring/
 │   │   └── SOUL-AUTHORING.md    ← come si scrive un'anima
 │   └── <persona>/               ← una cartella per persona, non per ruolo

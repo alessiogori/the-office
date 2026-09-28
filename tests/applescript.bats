@@ -58,3 +58,12 @@ PY
   assert_line --index 0 'Marwen "l'"'"'Implacabile"'
   assert_line --index 1 'Marwen "l'"'"'Implacabile"'
 }
+
+@test "iterm non apre una seconda finestra per un agente già in esecuzione" {
+  pid=$(fake_running_agent stefano)
+  run "$OFFICE_ROOT/agents/iterm.sh" stefano
+  kill "$pid" 2>/dev/null
+  assert_success
+  assert_output --partial "già in esecuzione"
+  [ ! -f "$OFFICE_TEST_DIR/osascript.script" ]
+}

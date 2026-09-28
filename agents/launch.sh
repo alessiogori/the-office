@@ -4,9 +4,11 @@
 # Esempio: ./agents/launch.sh stefano
 #
 # Gli agenti girano su Sonnet. OFFICE_MODEL=<modello> lo sostituisce.
+# Un agente con una sessione già aperta non viene avviato una seconda volta.
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$SCRIPT_DIR/lib/team.sh"
+source "$SCRIPT_DIR/lib/runtime.sh"
 PROJECT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 MODEL="${OFFICE_MODEL:-sonnet}"
 
@@ -45,5 +47,14 @@ if [ -n "$DRY_RUN" ]; then
   exit 0
 fi
 
+if RUNNING_PID=$(runtime_pid "$AGENT"); then
+  echo "Errore: $NAME è già in esecuzione (pid $RUNNING_PID). Usa la sua finestra." >&2
+  exit 1
+fi
+
 cd "$PROJECT_DIR" || exit 1
-claude --model "$MODEL" "$PROMPT"
+# exec: il pid registrato diventa quello della sessione claude.
+# OFFICE_AGENT fa lavorare gli hook di stato in agents/claude-hooks/.
+runtime_claim "$AGENT" "$$"
+export OFFICE_AGENT="$AGENT"
+exec claude --model "$MODEL" "$PROMPT"

@@ -10,7 +10,7 @@ git submodule update --init --recursive   # una volta, se hai clonato senza
 ./tests/run.sh tests/team-lib.bats        # un file solo
 ```
 
-La suite completa conta 145 test e impiega circa 45 secondi. I cinque di `tui-interactive.bats` risultano saltati se non li abiliti esplicitamente (vedi sotto).
+La suite completa conta 159 test e impiega circa 45 secondi. I cinque di `tui-interactive.bats` risultano saltati se non li abiliti esplicitamente (vedi sotto).
 
 ## Com'è organizzata
 

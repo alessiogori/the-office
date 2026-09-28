@@ -168,6 +168,8 @@ Costruisce il prompt dalla cartella indicata dal manifest e avvia Claude Code. S
 
 Gli agenti girano su **Sonnet** (`claude --model sonnet`). Per un modello diverso: `OFFICE_MODEL=<modello> ./agents/launch.sh <id>`. Vale anche per `iterm.sh`, che passa da `launch.sh`.
 
+Se l'agente ha già una sessione aperta, `launch.sh` si rifiuta ed esce con codice 1: due sessioni della stessa persona lavorerebbero in parallelo sugli stessi file e sulla stessa inbox. La sessione viene registrata in `shared-context/run/<id>.pid`. `launch.sh` esporta anche `OFFICE_AGENT`, che attiva gli [hook di stato automatico](architettura.md#hook-di-stato-automatico).
+
 ## iterm.sh — una finestra per agente
 
 ```bash
@@ -179,13 +181,15 @@ Gli agenti girano su **Sonnet** (`claude --model sonnet`). Per un modello divers
 
 Ogni finestra riceve un nome di sessione (il nome della persona) e uno sfondo derivato dal colore del manifest, scurito perché resti leggibile. Il nome di sessione è ciò che permette a `msg.sh` di trovare la finestra.
 
+Un agente che ha già una sessione aperta viene saltato: niente seconda finestra. Con `all` si aprono solo quelli che mancano.
+
 Solo macOS con iTerm2.
 
 ## tests/run.sh — la suite
 
 ```bash
 git submodule update --init --recursive   # una volta
-./tests/run.sh                            # tutto: 145 test, ~45 secondi
+./tests/run.sh                            # tutto: 159 test, ~45 secondi
 ./tests/run.sh tests/team-lib.bats        # un file
 
 OFFICE_TUI_TESTS=1 ./tests/run.sh tests/tui-interactive.bats   # le schermate gum

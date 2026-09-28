@@ -61,6 +61,44 @@ teardown() { teardown_office_test; }
   [ -f "$T/AGENTS.md" ]
 }
 
+@test "il progetto generato registra gli hook di stato" {
+  run python3 - "$SHARED_TARGET/.claude/settings.json" <<'PY2'
+import json, sys
+hooks = json.load(open(sys.argv[1]))["hooks"]
+for event, script in (("PreToolUse", "pre-tool.sh"), ("Stop", "stop.sh")):
+    cmds = [h["command"] for e in hooks[event] for h in e["hooks"]]
+    assert any(c.endswith("agents/claude-hooks/" + script) for c in cmds), (event, cmds)
+print("ok")
+PY2
+  assert_success
+  assert_output "ok"
+}
+
+@test "un settings.json già presente viene integrato, non sostituito" {
+  # genera il proprio: parte da un progetto con una sua configurazione
+  mkdir -p "$TARGET/.claude"
+  cat > "$TARGET/.claude/settings.json" <<'JSON'
+{
+  "permissions": { "allow": ["Bash(npm test)"] },
+  "hooks": { "Stop": [ { "hooks": [ { "type": "command", "command": "./notify.sh" } ] } ] }
+}
+JSON
+  "$OFFICE_ROOT/setup.sh" --config "$CONFIG" --target "$TARGET" --force >/dev/null
+  run python3 - "$TARGET/.claude/settings.json" <<'PY2'
+import json, sys
+s = json.load(open(sys.argv[1]))
+stop = [h["command"] for e in s["hooks"]["Stop"] for h in e["hooks"]]
+pre = [h["command"] for e in s["hooks"]["PreToolUse"] for h in e["hooks"]]
+print(s["permissions"]["allow"][0])
+print("./notify.sh" in stop)
+print(sum(c.endswith("claude-hooks/stop.sh") for c in stop), len(pre))
+PY2
+  assert_success
+  assert_line --index 0 "Bash(npm test)"
+  assert_line --index 1 "True"
+  assert_line --index 2 "1 1"
+}
+
 @test "il wizard crea una cartella per persona" {
   [ -d "$T/agents/giulia" ]
   [ -d "$T/agents/marco" ]

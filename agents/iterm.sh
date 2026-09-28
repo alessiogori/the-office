@@ -9,6 +9,7 @@
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$SCRIPT_DIR/lib/team.sh"
+source "$SCRIPT_DIR/lib/runtime.sh"
 PROJECT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 
 DRY_RUN=""
@@ -74,6 +75,11 @@ open_window() {
 
   if [ -n "$DRY_RUN" ]; then
     echo "$agent  $name  $role  accent=$accent  bg=$bg  $(team_get "$agent" folder)"
+    return 0
+  fi
+
+  if runtime_is_running "$agent"; then
+    echo "  · $role — $name già in esecuzione, nessuna nuova finestra"
     return 0
   fi
 

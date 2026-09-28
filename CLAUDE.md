@@ -62,6 +62,7 @@ Gli agenti non comunicano direttamente. Tutto passa da `shared-context/`:
 | `MSG-LOG.jsonl` | `msg.sh`, `ack.sh` | append-only, eventi `SENT` / `ACK` sulla stessa timeline |
 | `inbox/<agente>/` | `msg.sh` | messaggi recapitati |
 | `queues/<agente>.json` | `qtask.sh` | array di task pendenti |
+| `run/<agente>.pid` | `launch.sh` | pid della sessione aperta (gitignored) |
 
 Regole invarianti: `MSG-LOG.jsonl` non viene **mai** riscritto, solo appeso. Ogni altro file in `shared-context/` si scrive su un temporaneo nella stessa directory e si promuove con `os.replace`: gli altri agenti stanno leggendo mentre tu scrivi, e non devono mai vedere un file a metà. La mutazione JSON passa da `python3` (dipendenza implicita, mai `jq`).
 
@@ -79,6 +80,7 @@ Due librerie separate li servono, e la divisione è per frequenza d'uso:
 - **`agents/lib/team.sh`** — risponde a "chi c'è nel team". La carica ogni script a ogni comando: `team_ids`, `team_validate`, `team_get <id> <campo>`, `team_coordinators`.
 - **`agents/lib/roster.sh`** — risponde a "chi potrebbe esserci". La caricano solo `setup.sh` e `hire.sh`: accesso al catalogo e `roster_generate_person`, che crea la cartella di una persona.
 - **`agents/lib/tui.sh`** — le schermate `gum`. Solo sui percorsi interattivi: ogni comando ha una forma ad argomenti che funziona senza gum.
+- **`agents/lib/runtime.sh`** — risponde a "chi è già in esecuzione". La caricano `launch.sh` e `iterm.sh`.
 
 `catalog/souls/<slug>.md` contiene le sei anime scritte a mano. Per le altre 30 figure il file non esiste, ed è previsto: `SOUL.md` viene scritto al primo avvio dell'agente, seguendo `catalog/SOUL-AUTHORING.md` e il `ROLE-BRIEF.md` della persona, così nasce calato sul progetto reale invece che generico.
 
@@ -90,7 +92,11 @@ Una voce in `catalog/roles.json` con tutti i campi obbligatori. `tests/catalog.b
 
 ### Hook di stato automatico
 
-`agents/claude-hooks/pre-tool.sh` (PreToolUse) e `stop.sh` (Stop) chiamano `setstatus.sh` per marcare l'agente WORKING/IDLE senza intervento manuale. Richiedono `OFFICE_AGENT=<agente>` nell'ambiente della sessione; senza quella var escono silenziosamente. Non sono registrati in `.claude/settings.local.json` — vanno aggiunti a mano al `settings.json` del progetto che li usa. `setup.sh` li copia in ogni bundle ma non li registra.
+`agents/claude-hooks/pre-tool.sh` (PreToolUse) e `stop.sh` (Stop) chiamano `setstatus.sh` per marcare l'agente WORKING/IDLE senza intervento manuale. Richiedono `OFFICE_AGENT=<agente>` nell'ambiente della sessione; senza quella var escono silenziosamente. `launch.sh` la esporta, quindi ogni agente avviato con `launch.sh` o `iterm.sh` li attiva. `setup.sh` li registra nel `.claude/settings.json` dei progetti generati, integrando quello esistente. In questo repo non sono registrati.
+
+### Una sessione per agente
+
+`launch.sh` registra la sessione in `shared-context/run/<id>.pid` (tramite `agents/lib/runtime.sh`) e fa `exec claude`. Se l'agente ha già una sessione claude viva, `launch.sh` si rifiuta e `iterm.sh` non apre la finestra. Il controllo è sul processo, non sul titolo della finestra.
 
 ### Configurazioni parallele
 

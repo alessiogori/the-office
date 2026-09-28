@@ -300,7 +300,7 @@ cp -R shared-context/inbox shared-context/queues "\$PROG/shared-context/"
 | \`agents/lib/\` | Le librerie che leggono il team a runtime |
 | \`agents/*.sh\` | msg, ack, setstatus, qtask, hire, dashboard, launch, iterm |
 | \`agents/_authoring/\` | Le regole per scrivere un SOUL.md |
-| \`agents/claude-hooks/\` | Hook Claude Code per lo stato automatico (da registrare a mano) |
+| \`agents/claude-hooks/\` | Hook Claude Code per lo stato automatico, registrati in \`.claude/settings.json\` |
 | \`catalog/roles.json\` | Le figure disponibili, per assumere in futuro |
 | \`shared-context/TEAM.json\` | Chi c'è nel team: la sorgente di verità |
 | \`CLAUDE.md\`, \`AGENTS.md\`, \`GEMINI.md\` | Istruzioni per i vari AI tool |
@@ -660,10 +660,43 @@ done
 cp "$SCRIPT_DIR/agents/lib/team.sh"   "$TARGET_DIR/agents/lib/team.sh"
 cp "$SCRIPT_DIR/agents/lib/roster.sh" "$TARGET_DIR/agents/lib/roster.sh"
 cp "$SCRIPT_DIR/agents/lib/tui.sh"    "$TARGET_DIR/agents/lib/tui.sh"
+cp "$SCRIPT_DIR/agents/lib/runtime.sh" "$TARGET_DIR/agents/lib/runtime.sh"
 for h in pre-tool.sh stop.sh; do
   cp "$SCRIPT_DIR/agents/claude-hooks/$h" "$TARGET_DIR/agents/claude-hooks/$h"
   chmod +x "$TARGET_DIR/agents/claude-hooks/$h"
 done
+
+# Gli hook marcano l'agente WORKING/IDLE da soli. Si attivano solo nelle
+# sessioni avviate da launch.sh, che esporta OFFICE_AGENT: nelle altre escono
+# subito. Un settings.json già presente viene integrato, non sostituito.
+mkdir -p "$TARGET_DIR/.claude"
+python3 - "$TARGET_DIR/.claude/settings.json" <<'PY'
+import json, os, sys
+
+path = sys.argv[1]
+settings = {}
+if os.path.exists(path):
+    try:
+        settings = json.load(open(path))
+    except ValueError:
+        print(f"Errore: {path} esiste ma non è JSON valido: hook non registrati.", file=sys.stderr)
+        sys.exit(2)
+
+hooks = settings.setdefault("hooks", {})
+for event, script in (("PreToolUse", "pre-tool.sh"), ("Stop", "stop.sh")):
+    command = f"$CLAUDE_PROJECT_DIR/agents/claude-hooks/{script}"
+    entries = hooks.setdefault(event, [])
+    present = any(h.get("command") == command for e in entries for h in e.get("hooks", []))
+    if not present:
+        entries.append({"hooks": [{"type": "command", "command": command}]})
+
+tmp = path + ".tmp"
+with open(tmp, "w") as f:
+    json.dump(settings, f, indent=2, ensure_ascii=False)
+    f.write("\n")
+os.replace(tmp, path)
+PY
+
 rm -rf "$TARGET_DIR/catalog/templates"
 cp -R "$SCRIPT_DIR/catalog/templates" "$TARGET_DIR/catalog/templates"
 cp "$SCRIPT_DIR/catalog/roles.json"   "$TARGET_DIR/catalog/roles.json"

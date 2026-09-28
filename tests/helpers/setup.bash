@@ -54,3 +54,31 @@ for m in data["team"]:
 json.dump(data, open(sys.argv[2], "w"), ensure_ascii=False)
 PY
 }
+
+# Mette nel PATH un claude finto: registra argomenti, OFFICE_AGENT e il proprio
+# pid in $OFFICE_TEST_DIR, poi esce. Serve a verificare come launch.sh avvia
+# Claude Code senza aprire una sessione. Va chiamata dopo setup_office_test.
+stub_claude() {
+  mkdir -p "$OFFICE_TEST_DIR/bin"
+  cat > "$OFFICE_TEST_DIR/bin/claude" <<'STUB'
+#!/usr/bin/env bash
+dir="$(dirname "$0")/.."
+printf '%s\n' "$@" > "$dir/claude.args"
+printf '%s\n' "${OFFICE_AGENT:-}" > "$dir/claude.agent"
+printf '%s\n' "$$" > "$dir/claude.pid"
+STUB
+  chmod +x "$OFFICE_TEST_DIR/bin/claude"
+  export PATH="$OFFICE_TEST_DIR/bin:$PATH"
+}
+
+# Avvia in background un processo che si chiama claude e resta vivo, e lo
+# registra come sessione dell'agente <id>. Stampa il pid.
+fake_running_agent() {
+  mkdir -p "$OFFICE_TEST_DIR/bin" "$OFFICE_SHARED_DIR/run"
+  printf '#!/usr/bin/env bash\nsleep 30\n' > "$OFFICE_TEST_DIR/bin/claude-running"
+  chmod +x "$OFFICE_TEST_DIR/bin/claude-running"
+  "$OFFICE_TEST_DIR/bin/claude-running" >/dev/null 2>&1 &
+  local pid=$!
+  echo "$pid" > "$OFFICE_SHARED_DIR/run/$1.pid"
+  echo "$pid"
+}

@@ -91,25 +91,46 @@ teardown() { teardown_office_test; }
 }
 
 @test "launch avvia gli agenti con Sonnet" {
-  mkdir -p "$BATS_TEST_TMPDIR/bin"
-  printf '#!/bin/sh\nprintf "%%s\\n" "$@" > "%s/claude.args"\n' "$BATS_TEST_TMPDIR" > "$BATS_TEST_TMPDIR/bin/claude"
-  chmod +x "$BATS_TEST_TMPDIR/bin/claude"
-  PATH="$BATS_TEST_TMPDIR/bin:$PATH" run "$OFFICE_ROOT/agents/launch.sh" stefano
+  stub_claude
+  run "$OFFICE_ROOT/agents/launch.sh" stefano
   assert_success
-  run head -2 "$BATS_TEST_TMPDIR/claude.args"
+  run head -2 "$OFFICE_TEST_DIR/claude.args"
   assert_output "--model
 sonnet"
 }
 
 @test "OFFICE_MODEL sostituisce il modello di default" {
-  mkdir -p "$BATS_TEST_TMPDIR/bin"
-  printf '#!/bin/sh\nprintf "%%s\\n" "$@" > "%s/claude.args"\n' "$BATS_TEST_TMPDIR" > "$BATS_TEST_TMPDIR/bin/claude"
-  chmod +x "$BATS_TEST_TMPDIR/bin/claude"
-  OFFICE_MODEL=haiku PATH="$BATS_TEST_TMPDIR/bin:$PATH" run "$OFFICE_ROOT/agents/launch.sh" stefano
+  stub_claude
+  OFFICE_MODEL=haiku run "$OFFICE_ROOT/agents/launch.sh" stefano
   assert_success
-  run head -2 "$BATS_TEST_TMPDIR/claude.args"
+  run head -2 "$OFFICE_TEST_DIR/claude.args"
   assert_output "--model
 haiku"
+}
+
+@test "launch passa OFFICE_AGENT alla sessione, per gli hook di stato" {
+  stub_claude
+  run "$OFFICE_ROOT/agents/launch.sh" stefano
+  assert_success
+  run cat "$OFFICE_TEST_DIR/claude.agent"
+  assert_output "stefano"
+}
+
+@test "launch registra il pid della sessione claude" {
+  stub_claude
+  run "$OFFICE_ROOT/agents/launch.sh" stefano
+  assert_success
+  [ "$(cat "$OFFICE_SHARED_DIR/run/stefano.pid")" = "$(cat "$OFFICE_TEST_DIR/claude.pid")" ]
+}
+
+@test "launch rifiuta un agente che ha già una sessione aperta" {
+  stub_claude
+  pid=$(fake_running_agent stefano)
+  run "$OFFICE_ROOT/agents/launch.sh" stefano
+  kill "$pid" 2>/dev/null
+  assert_failure
+  assert_output --partial "già in esecuzione"
+  [ ! -f "$OFFICE_TEST_DIR/claude.args" ]
 }
 
 @test "launch rifiuta un agente fuori dal manifest" {
