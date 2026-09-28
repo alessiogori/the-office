@@ -129,6 +129,8 @@ msg.sh marco davide "Schema pronto"
                 il messaggio resta comunque su log e inbox
 ```
 
+Nomi, testi e percorsi arrivano a `osascript` come argomenti (`on run argv`), mai incollati nel sorgente AppleScript, e le righe del log sono serializzate da `python3`: un nome come `Marwen "l'Implacabile"` non rompe lo script né il JSON. Per la stessa ragione `live-dashboard.sh` passa i percorsi al suo blocco python via `argv`.
+
 La finestra si trova per **nome sessione**, che `iterm.sh` imposta leggendolo dal manifest. Le tre parti — chi apre la finestra, chi manda, chi conferma — leggono tutte la stessa sorgente, quindi restano allineate da sole. Prima del manifest c'erano tre mappe cablate da tenere in sincronia a mano.
 
 ## Variabili d'ambiente
@@ -149,8 +151,38 @@ La finestra si trova per **nome sessione**, che `iterm.sh` imposta leggendolo da
 
 Questo vincolo è costato la riscrittura di `iterm.sh`, che era zsh con `typeset -A`, e la correzione di un `${FROM_NAME,,}` in `ack.sh` che su macOS non ha mai funzionato.
 
-**Gestione degli errori.** Ogni errore utente esce con codice 2 e un messaggio in italiano su stderr. Lo stderr di `python3` è soppresso: un traceback non è un messaggio d'errore per chi usa lo strumento.
+**Gestione degli errori.** Ogni errore esce con un messaggio in italiano su stderr: codice 1 per un comando sbagliato (argomento mancante, id sconosciuto), codice 2 per un progetto o una configurazione inutilizzabili. La tabella completa è in [Comandi](comandi.md#codici-di-uscita). Lo stderr di `python3` è soppresso, e le config vengono validate prima di essere lette: un traceback non è un messaggio d'errore per chi usa lo strumento.
 
 ## Hook di stato automatico
 
-`agents/claude-hooks/pre-tool.sh` (PreToolUse) e `stop.sh` (Stop) chiamano `setstatus.sh` per marcare l'agente WORKING/IDLE senza intervento manuale. Richiedono `OFFICE_AGENT=<id>` nell'ambiente; senza quella variabile escono in silenzio. Vanno registrati a mano nel `settings.json` del progetto.
+`agents/claude-hooks/pre-tool.sh` (PreToolUse) e `stop.sh` (Stop) chiamano `setstatus.sh` per marcare l'agente WORKING/IDLE senza intervento manuale. Richiedono `OFFICE_AGENT=<id>` nell'ambiente; senza quella variabile escono in silenzio, quindi una sessione Claude Code qualunque nello stesso progetto non li attiva.
+
+`setup.sh` li copia in ogni bundle, ma non li registra: toccare il `.claude/settings.json` di un progetto è una decisione di chi lo possiede. Per attivarli:
+
+```json
+{
+  "hooks": {
+    "PreToolUse": [{ "hooks": [{ "type": "command",
+      "command": "$CLAUDE_PROJECT_DIR/agents/claude-hooks/pre-tool.sh" }] }],
+    "Stop": [{ "hooks": [{ "type": "command",
+      "command": "$CLAUDE_PROJECT_DIR/agents/claude-hooks/stop.sh" }] }]
+  }
+}
+```
+
+e avvia la sessione con `OFFICE_AGENT=<id> claude`. Il task mostrato in dashboard sarà il nome del tool in uso: meno descrittivo di un `setstatus.sh` manuale, ma sempre aggiornato.
+
+## Cosa finisce in un bundle
+
+| Percorso | Nel bundle | Note |
+|----------|-----------|------|
+| `agents/*.sh`, `agents/lib/` | sì | |
+| `agents/claude-hooks/` | sì | da registrare a mano |
+| `agents/_authoring/SOUL-AUTHORING.md` | sì | copiato da `catalog/SOUL-AUTHORING.md` |
+| `catalog/roles.json`, `catalog/templates/` | sì | per `hire.sh` |
+| `catalog/souls/` | no | le anime dei ruoli scelti sono già nelle cartelle persona |
+| `.claude/commands/` | no | sono scritti per il team di questo repo |
+| `CLAUDE.md`, `AGENTS.md`, `GEMINI.md` | rigenerati | dal manifest del progetto |
+| `tests/`, `docs/`, `examples/` | no | |
+
+`agents/_authoring/SOUL-AUTHORING.md` e `catalog/SOUL-AUTHORING.md` sono lo stesso testo: il primo è il percorso che leggono gli agenti, anche in questo repo; il secondo è la sorgente che `setup.sh` distribuisce. Se ne modifichi uno, allinea l'altro.

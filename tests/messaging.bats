@@ -127,3 +127,11 @@ print('unici' if len(set(ids))==len(ids) else 'collisi')\""
   run "$OFFICE_ROOT/agents/ack.sh" "$MSG_ID" marwen
   assert_success
 }
+
+@test "ack confronta l'id letteralmente, non come regex" {
+  "$OFFICE_ROOT/agents/msg.sh" stefano marwen "Fix pronto"
+  run "$OFFICE_ROOT/agents/ack.sh" 'msg-.*' marwen
+  assert_failure
+  run grep -c '"type": *"ACK"' "$OFFICE_SHARED_DIR/MSG-LOG.jsonl"
+  assert_output "0"
+}

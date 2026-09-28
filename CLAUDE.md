@@ -86,7 +86,7 @@ Una voce in `catalog/roles.json` con tutti i campi obbligatori. `tests/catalog.b
 
 ### Hook di stato automatico
 
-`agents/claude-hooks/pre-tool.sh` (PreToolUse) e `stop.sh` (Stop) chiamano `setstatus.sh` per marcare l'agente WORKING/IDLE senza intervento manuale. Richiedono `OFFICE_AGENT=<agente>` nell'ambiente della sessione; senza quella var escono silenziosamente. Non sono registrati in `.claude/settings.local.json` — vanno aggiunti a mano al `settings.json` del progetto che li usa.
+`agents/claude-hooks/pre-tool.sh` (PreToolUse) e `stop.sh` (Stop) chiamano `setstatus.sh` per marcare l'agente WORKING/IDLE senza intervento manuale. Richiedono `OFFICE_AGENT=<agente>` nell'ambiente della sessione; senza quella var escono silenziosamente. Non sono registrati in `.claude/settings.local.json` — vanno aggiunti a mano al `settings.json` del progetto che li usa. `setup.sh` li copia in ogni bundle ma non li registra.
 
 ### Configurazioni parallele
 
@@ -130,7 +130,7 @@ Ogni cartella `agents/<persona>/` contiene:
 | `SOUL.md` | catalogo, o scritto al primo avvio | come pensa, cosa rifiuta |
 | `IDENTITY.md` | generato dai dati del ruolo | confini di accesso, comandi già compilati con il suo id |
 | `HEARTBEAT.md` | template | stato corrente, aggiornato a fine sessione |
-| `ROLE-BRIEF.md` | dati del catalogo | la fonte per scrivere l'anima |
+| `ROLE-BRIEF.md` | dati del catalogo | la fonte per scrivere l'anima (solo nelle cartelle generate: le sei di questo repo hanno già `SOUL.md`) |
 | log di ruolo | template | secondo il campo `log` del manifest, se presente |
 
 ## Shared Context
@@ -157,7 +157,7 @@ Definiti in `.claude/commands/`. Valgono solo dentro una sessione Claude Code gi
 | `/session` | Aggiorna la tua sezione in `docs/sessions/<data>-session.md` |
 | `/wrap-up` | Chiusura: HEARTBEAT, log di ruolo, sessione, ACK inbox, stato STANDBY |
 
-Ogni comando di ruolo segue lo stesso schema: SOUL → IDENTITY → HEARTBEAT → log di ruolo → shared-context → inbox → coda → `setstatus.sh <agente> IDLE`, poi un solo messaggio di ready e stop. Se aggiungi o rinomini un agente vanno aggiornati insieme: il comando, `src/agents.ts`, la validazione in ogni script bash, `AGENTS.md` e `GEMINI.md`.
+Ogni comando di ruolo segue lo stesso schema: SOUL → IDENTITY → HEARTBEAT → log di ruolo → shared-context → inbox → coda → `setstatus.sh <agente> IDLE`, poi un solo messaggio di ready e stop.
 
 `/wrap-up` e `/session` scrivono su un file condiviso da più sessioni: modificano **solo** la sezione dell'agente corrente, mai il file intero.
 

@@ -16,7 +16,7 @@ Ogni agente ha tre file fondamentali:
 - **IDENTITY.md** — ruolo, confini di accesso, con chi lavora
 - **HEARTBEAT.md** — su cosa sta lavorando adesso, aggiornato ogni sessione
 
-Gli agenti non possono accedere ai domini altrui. Stefano non tocca il marketing. Walter non scrive codice. Alessandra legge il frontend ma non lo modifica. Marwen legge tutto ma non edita niente. Gli stessi confini che imporrestia un team reale.
+Gli agenti non possono accedere ai domini altrui. Stefano non tocca il marketing. Walter non scrive codice. Alessandra legge il frontend ma non lo modifica. Marwen legge tutto ma non edita niente. Gli stessi confini che imporresti a un team reale.
 
 ## Il pipeline
 
@@ -59,7 +59,7 @@ cd the-office
 
 Il wizard chiede, in quest'ordine:
 
-1. Dove installare, nome del progetto, descrizione, stack, brand
+1. Nome del progetto, descrizione, stack, brand
 2. **Quante persone** servono nel team (1-12)
 3. **Chi coordina** — obbligatorio, si sceglie tra CEO, Project Manager, Tech Lead, Delivery Lead e Chief of Staff
 4. Il ruolo di ogni altra persona, cercandolo nel catalogo
@@ -67,12 +67,15 @@ Il wizard chiede, in quest'ordine:
 
 Poi mostra il team e chiede conferma. Niente viene scritto prima di quel sì.
 
+Il risultato è un bundle autonomo in `exports/<nome-progetto>/`: nessun progetto esistente viene toccato. Dentro trovi un `INTEGRAZIONE.md` con i comandi per innestarlo, anche in un progetto che ha già il suo `CLAUDE.md`.
+
 Richiede [gum](https://github.com/charmbracelet/gum) per le schermate: se manca, il wizard te lo dice e propone il comando di installazione.
 
 ### Senza TUI, o per setup riproducibili
 
 ```bash
-./setup.sh --config team.json --target ~/Code/mio-progetto
+./setup.sh --config team.json                                # esporta in exports/
+./setup.sh --config team.json --target ~/Code/mio-progetto   # installa in una directory vuota
 ```
 
 ```json
@@ -152,12 +155,12 @@ Ogni agente deve identificarsi come mittente. Gli id validi sono quelli in `shar
 Da:        Stefano
 A:         Walter
 Timestamp: 2026-04-12T15:30:42
-ID:        msg-20260412-153042-stewa
+ID:        msg-20260412-153042-stewal
 
 Modulo pagamenti pronto. Rivedi docs/payments.md.
 
 Per rispondere:           ./agents/msg.sh stefano walter "<tua risposta>"
-Per confermare ricezione: ./agents/ack.sh msg-20260412-153042-stewa walter
+Per confermare ricezione: ./agents/ack.sh msg-20260412-153042-stewal walter
 ---------------------------
 ```
 
@@ -165,7 +168,7 @@ Per confermare ricezione: ./agents/ack.sh msg-20260412-153042-stewa walter
 
 ```bash
 ./agents/ack.sh <msg-id> <agente-corrente>
-# es: ./agents/ack.sh msg-20260412-153042-stewa walter
+# es: ./agents/ack.sh msg-20260412-153042-stewal walter
 ```
 
 Scrive un evento `ACK` nel log e notifica il mittente originale.
@@ -195,10 +198,15 @@ tuo-progetto/
 │   │   └── tui.sh               ← schermate gum
 │   ├── msg.sh                   ← invia messaggi strutturati tra agenti
 │   ├── ack.sh                   ← conferma ricezione di un messaggio
+│   ├── setstatus.sh             ← dichiara WORKING / IDLE / STANDBY
+│   ├── with-status.sh           ← WORKING attorno a un comando, poi IDLE
+│   ├── qtask.sh                 ← coda di lavoro per agente
 │   ├── hire.sh                  ← aggiunge una persona al team
 │   ├── iterm.sh                 ← apre una finestra per agente
 │   ├── launch.sh                ← avvia un agente
 │   ├── dashboard.sh             ← stato del team
+│   ├── live-dashboard.sh        ← stato del team in refresh continuo
+│   ├── claude-hooks/            ← hook di stato automatico (opzionali)
 │   ├── _authoring/
 │   │   └── SOUL-AUTHORING.md    ← come si scrive un'anima
 │   └── <persona>/               ← una cartella per persona, non per ruolo
@@ -215,8 +223,13 @@ tuo-progetto/
     ├── THESIS.md                ← cosa crediamo
     ├── ROADMAP.md               ← dove stiamo andando
     ├── BRAND-GUIDE.md           ← come suoniamo
-    └── MSG-LOG.jsonl            ← archivio completo messaggi inter-agente
+    ├── MSG-LOG.jsonl            ← archivio completo messaggi inter-agente
+    ├── AGENT-STATUS.json        ← chi sta facendo cosa
+    ├── inbox/<id>/              ← messaggi da confermare
+    └── queues/<id>.json         ← task in coda
 ```
+
+Il bundle contiene anche `INTEGRAZIONE.md` (solo in export) e `docs/sessions/`, dove ogni giorno gli agenti tengono il file di sessione condiviso.
 
 `CLAUDE.md`, `AGENTS.md` e `GEMINI.md` vengono generati dal wizard a partire dal tuo team, quindi elencano le persone che hai scelto davvero.
 

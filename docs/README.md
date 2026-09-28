@@ -12,7 +12,7 @@ Un sistema multi-agente in cui componi il team che ti serve, da un catalogo di 3
 | [Architettura](architettura.md) | Devi modificare il sistema, non solo usarlo |
 | [Le anime](anime.md) | Vuoi capire o scrivere un `SOUL.md` |
 | [Estendere il catalogo](estendere-il-catalogo.md) | Ti serve una figura che non c'è |
-| [Testing](testing.md) | Stai contribuendo al codice: 134 test, 45 secondi |
+| [Testing](testing.md) | Stai contribuendo al codice: 145 test, circa 45 secondi |
 
 ## In due minuti
 
@@ -22,12 +22,12 @@ cd the-office
 ./setup.sh
 ```
 
-Il wizard chiede quante persone servono, chi coordina, e che ruolo ha ciascun altro. Genera un progetto dove ogni persona ha una cartella, un'identità e dei confini, e dove gli script sanno chi c'è.
+Il wizard chiede quante persone servono, chi coordina, e che ruolo ha ciascun altro. Esporta in `exports/<nome-progetto>/` un bundle autonomo dove ogni persona ha una cartella, un'identità e dei confini, e dove gli script sanno chi c'è. Lo innesti nel tuo progetto seguendo l'`INTEGRAZIONE.md` che trovi dentro.
 
 Poi:
 
 ```bash
-cd <tuo-progetto>
+cd <tuo-progetto>          # dove hai innestato il bundle
 ./agents/dashboard.sh     # chi c'è, chi lavora, su cosa
 ./agents/iterm.sh all     # una finestra per ciascuno
 ```

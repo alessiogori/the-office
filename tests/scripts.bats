@@ -129,3 +129,21 @@ teardown() { teardown_office_test; }
   refute_output --partial "Stefano"
   assert_output --partial "Marco"
 }
+
+@test "live-dashboard --once disegna il team ed esce" {
+  "$OFFICE_ROOT/agents/setstatus.sh" stefano WORKING "Fix BUG-001"
+  run "$OFFICE_ROOT/agents/live-dashboard.sh" --once
+  assert_success
+  assert_output --partial "Stefano"
+  assert_output --partial "Fix BUG-001"
+}
+
+@test "live-dashboard funziona con virgolette e apici nel percorso" {
+  QUOTED="$OFFICE_TEST_DIR/a\"b'c/shared-context"
+  mkdir -p "$QUOTED"
+  cp "$OFFICE_SHARED_DIR/TEAM.json" "$QUOTED/TEAM.json"
+  OFFICE_SHARED_DIR="$QUOTED" run "$OFFICE_ROOT/agents/live-dashboard.sh" --once
+  assert_success
+  assert_output --partial "Marwen"
+  refute_output --partial "Traceback"
+}

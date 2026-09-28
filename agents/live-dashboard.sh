@@ -2,6 +2,7 @@
 # live-dashboard.sh — Dashboard live con colori ANSI e auto-refresh
 # Uso: ./agents/live-dashboard.sh
 #      REFRESH=10 ./agents/live-dashboard.sh   (intervallo personalizzato)
+#      ./agents/live-dashboard.sh --once       (un solo disegno, poi esce)
 #
 # Ctrl+C per uscire (ripristina il terminale automaticamente)
 
@@ -16,36 +17,21 @@ STATUS_FILE="$SHARED_DIR/AGENT-STATUS.json"
 QUEUES_DIR="$SHARED_DIR/queues"
 REFRESH="${REFRESH:-5}"
 
+ONCE=""
+[ "${1:-}" = "--once" ] && ONCE=1
+
 SPIN=('⠋' '⠙' '⠹' '⠸' '⠼' '⠴' '⠦' '⠧' '⠇' '⠏')
 si=0
 
-# ── Cleanup: ripristina terminale su Ctrl+C ───────────────────────────────────
-cleanup() {
-  tput cnorm   # mostra cursore
-  tput rmcup   # ripristina schermo precedente
-  echo
-  exit 0
-}
-trap cleanup INT TERM
-
-tput smcup   # salva schermo corrente
-tput civis   # nascondi cursore
-
-# ── Loop principale ───────────────────────────────────────────────────────────
-while true; do
-  tput cup 0 0  # torna all'inizio senza flash
-  tput ed       # pulisce fino a fine schermo
-
-  SC="${SPIN[$si]}"
-
-  python3 << PYEOF
-import json, os
+# ── Disegno di un frame ──────────────────────────────────────────────────────
+# I percorsi passano da argv: incollati nel sorgente python, un apice o una
+# virgoletta nel percorso lo renderebbero invalido.
+render() {
+  python3 - "$MANIFEST" "$STATUS_FILE" "$QUEUES_DIR" "$1" << 'PYEOF'
+import json, os, sys
 from datetime import datetime
 
-MANIFEST    = "$MANIFEST"
-STATUS_FILE = "$STATUS_FILE"
-QUEUES_DIR  = "$QUEUES_DIR"
-SC          = "$SC"
+MANIFEST, STATUS_FILE, QUEUES_DIR, SC = sys.argv[1:5]
 
 # ── Colori ANSI ───────────────────────────────────────────────────────────────
 R   = "\033[0m"      # reset
@@ -122,6 +108,32 @@ print(f"  {BG}WORKING: {wc}{R}   {YL}IDLE: {ic}{R}   {GR}STANDBY: {sc}{R}   {q_l
 print(SEP)
 print()
 PYEOF
+}
+
+# --once: nessuna gestione del terminale, utile per script e test.
+if [ -n "$ONCE" ]; then
+  render "${SPIN[0]}"
+  exit $?
+fi
+
+# ── Cleanup: ripristina terminale su Ctrl+C ───────────────────────────────────
+cleanup() {
+  tput cnorm   # mostra cursore
+  tput rmcup   # ripristina schermo precedente
+  echo
+  exit 0
+}
+trap cleanup INT TERM
+
+tput smcup   # salva schermo corrente
+tput civis   # nascondi cursore
+
+# ── Loop principale ───────────────────────────────────────────────────────────
+while true; do
+  tput cup 0 0  # torna all'inizio senza flash
+  tput ed       # pulisce fino a fine schermo
+
+  render "${SPIN[$si]}"
 
   # ── Countdown con spinner ─────────────────────────────────────────────────
   for (( t=REFRESH; t>0; t-- )); do

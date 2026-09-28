@@ -111,3 +111,8 @@ PY
 @test "le istruzioni di authoring esistono" {
   [ -f "$OFFICE_ROOT/catalog/SOUL-AUTHORING.md" ]
 }
+
+@test "le due copie di SOUL-AUTHORING.md sono identiche" {
+  run diff "$OFFICE_ROOT/catalog/SOUL-AUTHORING.md" "$OFFICE_ROOT/agents/_authoring/SOUL-AUTHORING.md"
+  assert_success
+}

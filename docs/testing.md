@@ -10,7 +10,7 @@ git submodule update --init --recursive   # una volta, se hai clonato senza
 ./tests/run.sh tests/team-lib.bats        # un file solo
 ```
 
-La suite completa impiega circa 45 secondi.
+La suite completa conta 145 test e impiega circa 45 secondi. I cinque di `tui-interactive.bats` risultano saltati se non li abiliti esplicitamente (vedi sotto).
 
 ## Com'è organizzata
 
@@ -21,9 +21,10 @@ La suite completa impiega circa 45 secondi.
 | `team-lib.bats` | `agents/lib/team.sh` |
 | `roster-lib.bats` | `agents/lib/roster.sh` e la generazione delle cartelle |
 | `tui-lib.bats` | `agents/lib/tui.sh` e il preflight gum |
-| `scripts.bats` | setstatus, qtask, launch, iterm, dashboard |
-| `messaging.bats` | msg e ack |
-| `setup-wizard.bats` | Generazione end-to-end via `--config` |
+| `scripts.bats` | setstatus, qtask, launch, iterm, dashboard, live-dashboard `--once` |
+| `messaging.bats` | msg e ack, compreso il confronto letterale degli id |
+| `applescript.bats` | Nomi con virgolette: log JSON valido, valori passati a `osascript` come argomenti |
+| `setup-wizard.bats` | Generazione end-to-end via `--config`, validazione della config, protezione della destinazione |
 | `tui-interactive.bats` | Il wizard vero, pilotato via pty. Opt-in, vedi sotto |
 | `hire.bats` | Aggiunta di una persona, rollback incluso |
 
@@ -31,7 +32,7 @@ La suite completa impiega circa 45 secondi.
 
 Due scelte, entrambe misurate. La suite è passata da 196 a 45 secondi senza togliere un solo test.
 
-**Le fixture condivise.** `setup-wizard.bats` ha 29 test, e la maggior parte si limita a ispezionare un progetto generato. Generarne uno per test costava 145 secondi. `setup_file()` ne produce due una volta sola — un'installazione diretta e un export — e i test di sola lettura li riusano attraverso `$T` e `$B`. Solo chi muta lo stato o usa una configurazione diversa genera il proprio, e nel file è marcato con `# genera il proprio`.
+**Le fixture condivise.** `setup-wizard.bats` ha 32 test, e la maggior parte si limita a ispezionare un progetto generato. Generarne uno per test costava 145 secondi. `setup_file()` ne produce due una volta sola — un'installazione diretta e un export — e i test di sola lettura li riusano attraverso `$T` e `$B`. Solo chi muta lo stato o usa una configurazione diversa genera il proprio, e nel file è marcato con `# genera il proprio`.
 
 **Un processo python invece di quindici.** `roster_generate_person` chiamava `roster_role_get` quattordici volte, e ognuna riapriva e riparsava il catalogo da 36 ruoli: su un team di cinque persone erano settanta letture dello stesso file. Ora è un blocco python unico che legge il catalogo una volta e scrive tutti i file della persona. Una generazione è passata da 7,4 a 2,0 secondi.
 
@@ -73,6 +74,8 @@ Installale con `use_manifest <nome>`.
 OFFICE_TUI_TESTS=1 ./tests/run.sh tests/tui-interactive.bats
 ```
 
+Servono `gum` ed `expect` installati, e va lanciato da un terminale vero: da una shell non interattiva (un'altra sessione di un agente, un CI) lo stdin non è un tty e i test si saltano con il motivo scritto nell'output.
+
 Altrove si saltano, e la ragione è concreta: sotto bats lo stdin è `/dev/null`, e in quelle condizioni `expect` non riesce a stabilire lo pty — il test non fallisce, si appende. Un test che si appende è peggio di un test assente, quindi la condizione è esplicita invece che sperata.
 
 Due trappole se tocchi `tests/helpers/drive-wizard.exp`:
@@ -92,6 +95,8 @@ Due trappole se tocchi `tests/helpers/drive-wizard.exp`:
 Si testa quello che sta intorno alla TUI: il preflight, il rilevamento del gestore di pacchetti, il fatto che un rifiuto esca con codice 2 senza scrivere niente. `OFFICE_ASSUME_NO_GUM=1` simula l'assenza di gum.
 
 Stessa logica per iTerm2: `OFFICE_NO_ITERM=1` salta la consegna AppleScript, e il test verifica che il messaggio finisca comunque su log e inbox.
+
+Quando serve verificare *cosa* verrebbe mandato a iTerm2, `stub_osascript` (in `tests/helpers/setup.bash`) mette nel `PATH` un `osascript` finto che salva lo script ricevuto e i suoi argomenti in `$OFFICE_TEST_DIR`. `use_manifest_with_quotes` installa un team in cui un nome contiene virgolette e apici: il caso che rompe qualsiasi interpolazione.
 
 ## Scrivere un test
 

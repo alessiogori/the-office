@@ -68,7 +68,7 @@ Se parti da una directory vuota e vuoi saltare il passaggio:
 ./setup.sh --config team.json --target ~/Code/mio-progetto
 ```
 
-Su una directory **non vuota** il comando si ferma: in interattivo chiede conferma, in modalità `--config` rifiuta e richiede `--force`. Il setup sovrascrive `CLAUDE.md`, `AGENTS.md`, `GEMINI.md`, `.gitignore` e i file di `shared-context/` senza fonderli, quindi su un progetto vivo l'export resta la strada giusta.
+Su una directory **non vuota** il comando si ferma: con il wizard (`./setup.sh --target <dir>`) chiede conferma, in modalità `--config` rifiuta e richiede `--force`. Se la directory contiene già un team (`shared-context/TEAM.json`) serve comunque `--force`: per aggiungere persone si usa `hire.sh`. Il setup sovrascrive `CLAUDE.md`, `AGENTS.md`, `GEMINI.md`, `.gitignore` e i file di `shared-context/` senza fonderli, quindi su un progetto vivo l'export resta la strada giusta.
 
 ## Senza il wizard
 
@@ -96,7 +96,7 @@ Utile per rifare lo stesso setup su più progetti, per il CI, o su una macchina 
 }
 ```
 
-Valgono le stesse regole del wizard: la prima persona deve avere un ruolo di coordinamento, i ruoli devono esistere nel catalogo, gli id devono essere univoci. Se una regola non è rispettata il comando esce con codice 2 e ti dice quale.
+Di `project` è obbligatorio solo `name`; gli altri campi possono mancare. Valgono le stesse regole del wizard: la prima persona deve avere un ruolo di coordinamento, i ruoli devono esistere nel catalogo, gli id devono essere univoci. Se una regola non è rispettata il comando esce con codice 2 e ti dice quale.
 
 Per catturare le scelte di una sessione interattiva e riusarle:
 
@@ -113,9 +113,10 @@ exports/acme-shop/
 ├── agents/
 │   ├── lib/                          ← team.sh, roster.sh, tui.sh
 │   ├── _authoring/                   ← come si scrive un'anima
+│   ├── claude-hooks/                 ← hook di stato automatico, opzionali
 │   ├── giulia/  marco/  luca/  …     ← una cartella per persona
 │   └── *.sh                          ← msg, ack, setstatus, qtask, hire, …
-├── catalog/roles.json                ← le 36 figure, per assumere in futuro
+├── catalog/                          ← roles.json e templates/, per assumere in futuro
 ├── shared-context/
 │   ├── TEAM.json                     ← chi c'è: la sorgente di verità
 │   ├── THESIS.md, ROADMAP.md, BRAND-GUIDE.md
@@ -178,3 +179,5 @@ Crea la cartella, aggiorna il manifest, registra inbox e coda. Da quel momento t
 **Il messaggio non arriva nella finestra** — `msg.sh` cerca la finestra iTerm2 per nome sessione, impostato da `iterm.sh`. Se hai aperto il terminale a mano, il nome non c'è. Il messaggio è comunque salvato in `shared-context/inbox/<id>/` e nel log: nessuna perdita.
 
 **Vuoi lanciare gli script senza toccare iTerm2** — `OFFICE_NO_ITERM=1` salta la consegna e lascia solo log e inbox.
+
+**La dashboard non si aggiorna da sola mentre gli agenti lavorano** — lo stato cambia solo quando qualcuno chiama `setstatus.sh`. Per renderlo automatico registra gli hook in `agents/claude-hooks/`: vedi [Architettura](architettura.md#hook-di-stato-automatico).

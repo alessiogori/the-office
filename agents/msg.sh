@@ -50,11 +50,16 @@ while [ -e "$INBOX_DIR/$RECIPIENT/$MSG_ID.md" ] \
 done
 
 # ── Scrivi evento SENT nel log JSONL ──────────────────────────────────────────
-# Usa Python3 per escaping JSON sicuro: gestisce \, ", \n, \t, Unicode, ecc.
-MSG_ESCAPED=$(python3 -c "import json,sys; print(json.dumps(sys.stdin.read())[1:-1])" <<< "$MESSAGE")
-
-printf '{"id":"%s","type":"SENT","ts":"%s","from":"%s","to":"%s","msg":"%s"}\n' \
-  "$MSG_ID" "$TIMESTAMP" "$FROM_NAME" "$WINDOW_NAME" "$MSG_ESCAPED" >> "$LOG_FILE"
+# L'intera riga è serializzata da python: anche i nomi, non solo il testo,
+# possono contenere virgolette. Separatori compatti: una riga per evento,
+# nella forma "chiave":"valore" che i grep sul log si aspettano.
+python3 - "$LOG_FILE" "$MSG_ID" "$TIMESTAMP" "$FROM_NAME" "$WINDOW_NAME" "$MESSAGE" <<'PY'
+import json, sys
+path, msg_id, ts, sender, recipient, text = sys.argv[1:7]
+event = {"id": msg_id, "type": "SENT", "ts": ts, "from": sender, "to": recipient, "msg": text}
+with open(path, "a") as f:
+    f.write(json.dumps(event, ensure_ascii=False, separators=(",", ":")) + "\n")
+PY
 
 # ── Scrivi messaggio completo su file inbox ────────────────────────────────────
 MSG_FILE="$INBOX_DIR/$RECIPIENT/$MSG_ID.md"
@@ -86,48 +91,53 @@ if [[ -n "${OFFICE_NO_ITERM:-}" ]] || ! command -v osascript >/dev/null 2>&1; th
   exit 0
 fi
 
+# Nome e testo passano come argomenti (argv), non incollati nel sorgente:
+# un nome con virgolette non deve poter rompere o alterare lo script.
 # Usa return (CR, 0x0D) invece di newline (LF, 0x0A) per triggerare il submit in Claude Code
-RESULT=$(osascript << EOF
-tell application "iTerm2"
-  set delivered to false
-  set theNotify to "$NOTIFY_TEXT"
-  repeat with aWindow in windows
-    repeat with aTab in tabs of aWindow
-      repeat with aSession in sessions of aTab
-        set sessionMatched to false
-        try
-          if name of aSession contains "$WINDOW_NAME" then set sessionMatched to true
-        end try
-        -- fallback: nome della finestra (es. settato da iterm.sh via AppleScript)
-        if not sessionMatched then
+RESULT=$(osascript - "$WINDOW_NAME" "$NOTIFY_TEXT" << 'EOF'
+on run argv
+  set windowName to item 1 of argv
+  set theNotify to item 2 of argv
+  tell application "iTerm2"
+    set delivered to false
+    repeat with aWindow in windows
+      repeat with aTab in tabs of aWindow
+        repeat with aSession in sessions of aTab
+          set sessionMatched to false
           try
-            if profile name of aSession contains "$WINDOW_NAME" then set sessionMatched to true
+            if name of aSession contains windowName then set sessionMatched to true
           end try
-        end if
-        if not sessionMatched then
-          try
-            if name of aWindow contains "$WINDOW_NAME" then set sessionMatched to true
-          end try
-        end if
-        if sessionMatched then
-          tell aSession
-            write text theNotify newline NO
-            delay 0.15
-            write text "" & return newline NO
-          end tell
-          set delivered to true
-          exit repeat
-        end if
+          -- fallback: nome della finestra (es. settato da iterm.sh via AppleScript)
+          if not sessionMatched then
+            try
+              if profile name of aSession contains windowName then set sessionMatched to true
+            end try
+          end if
+          if not sessionMatched then
+            try
+              if name of aWindow contains windowName then set sessionMatched to true
+            end try
+          end if
+          if sessionMatched then
+            tell aSession
+              write text theNotify newline NO
+              delay 0.15
+              write text "" & return newline NO
+            end tell
+            set delivered to true
+            exit repeat
+          end if
+        end repeat
+        if delivered then exit repeat
       end repeat
       if delivered then exit repeat
     end repeat
-    if delivered then exit repeat
-  end repeat
-  if not delivered then
-    return "NOT_FOUND"
-  end if
-  return "OK"
-end tell
+    if not delivered then
+      return "NOT_FOUND"
+    end if
+    return "OK"
+  end tell
+end run
 EOF
 )
 

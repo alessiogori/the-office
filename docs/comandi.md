@@ -23,6 +23,8 @@ Reference di tutti gli script. Gli id degli agenti vengono sempre da `shared-con
 
 Il bundle esportato contiene un `INTEGRAZIONE.md` con i comandi per innestarlo, compreso il caso in cui il progetto abbia già un `CLAUDE.md`.
 
+Il wizard si può combinare con `--target`: le schermate sono le stesse, ma alla conferma finale installa nella directory indicata invece di esportare.
+
 Formato del file di configurazione:
 
 ```json
@@ -41,15 +43,19 @@ Formato del file di configurazione:
 }
 ```
 
+Solo `project.name` è obbligatorio: `description`, `stack`, `brand` e `target` possono mancare e diventano stringhe vuote nei file generati.
+
 Regole validate prima di scrivere qualsiasi cosa. Ognuna esce con codice 2:
 
+- la config deve contenere un oggetto `project` con almeno `name`
 - il team non può essere vuoto
 - la prima persona deve avere un ruolo di coordinamento
 - ogni `role` deve esistere nel catalogo
 - ogni persona deve avere un nome che produca un id valido
 - due persone non possono produrre lo stesso id
 - l'export di destinazione non deve esistere già (un bundle non si sovrascrive)
-- una `--target` non vuota richiede `--force`, o conferma esplicita in interattivo
+- una `--target` non vuota richiede `--force`, o conferma esplicita se stai usando il wizard
+- una `--target` che contiene già un `shared-context/TEAM.json` richiede sempre `--force`: rigenerare azzererebbe il team esistente, e per aggiungere persone c'è `hire.sh`
 
 ## hire.sh — aggiungere una persona
 
@@ -66,6 +72,10 @@ Esempi:
 ```
 
 Crea la cartella persona, aggiunge la voce al manifest con un colore non ancora usato, registra la persona come `STANDBY` e crea inbox e coda. Se un passo fallisce i precedenti vengono annullati.
+
+Un ruolo fuori catalogo o un nome il cui id esiste già escono con codice 2, senza toccare nulla.
+
+In un progetto generato il catalogo non include `catalog/souls/`: chi viene assunto dopo il setup riceve sempre l'anima al primo avvio, anche se il suo ruolo ne ha una scritta a mano in the-office.
 
 Rimuovere una persona non è previsto: cancellare log, inbox e messaggi inviati è una decisione che merita più di un comando.
 
@@ -111,13 +121,17 @@ Il mittente è obbligatorio: un messaggio anonimo non si può confermare né a c
 
 `OFFICE_NO_ITERM=1` salta la consegna nella finestra. Il messaggio resta su log e inbox, che sono la consegna vera.
 
+L'id del messaggio ha la forma `msg-<data>-<ora>-<mit><des>`, con le prime tre lettere dell'id di mittente e destinatario: `msg-20260816-120000-giumar`. Due invii nello stesso secondo ricevono un suffisso progressivo (`-2`, `-3`, …).
+
+Se la finestra iTerm2 del destinatario non viene trovata, lo script esce con codice 1 ma il messaggio è già stato salvato su log e inbox: il codice segnala la consegna mancata in finestra, non una perdita.
+
 ## ack.sh — confermare la ricezione
 
 ```bash
 ./agents/ack.sh <msg-id> <id-di-chi-conferma>
 ```
 
-Scrive un evento `ACK` nel log, rimuove il file dall'inbox e notifica il mittente. **Conferma ogni messaggio ricevuto prima di rispondere**: è ciò che permette a chi coordina di distinguere un messaggio ignorato da uno in lavorazione.
+Scrive un evento `ACK` nel log, rimuove il file dall'inbox e notifica il mittente. Solo il destinatario può confermare, e l'id va scritto per intero: viene confrontato letteralmente, non come pattern. Un messaggio già confermato non genera un secondo `ACK`. **Conferma ogni messaggio ricevuto prima di rispondere**: è ciò che permette a chi coordina di distinguere un messaggio ignorato da uno in lavorazione.
 
 ## qtask.sh — la coda di lavoro
 
@@ -135,6 +149,7 @@ Un task va in coda quando arriva mentre l'agente sta già lavorando su altro. La
 ./agents/dashboard.sh                 # snapshot
 ./agents/live-dashboard.sh            # refresh continuo, Ctrl+C per uscire
 REFRESH=10 ./agents/live-dashboard.sh # intervallo personalizzato
+./agents/live-dashboard.sh --once     # un solo disegno a colori, poi esce
 ```
 
 Mostra una riga per persona: nome, ruolo, stato, task in coda, task corrente. Chi è in `AGENT-STATUS.json` ma non nel manifest non viene mostrato: il manifest è la verità.
@@ -168,7 +183,7 @@ Solo macOS con iTerm2.
 
 ```bash
 git submodule update --init --recursive   # una volta
-./tests/run.sh                            # tutto: 134 test, ~45 secondi
+./tests/run.sh                            # tutto: 145 test, ~45 secondi
 ./tests/run.sh tests/team-lib.bats        # un file
 
 OFFICE_TUI_TESTS=1 ./tests/run.sh tests/tui-interactive.bats   # le schermate gum
@@ -182,6 +197,6 @@ Vedi [Testing](testing.md).
 |--------|-------------|
 | 0 | Tutto bene |
 | 1 | Errore d'uso: argomento mancante, id sconosciuto, stato non valido |
-| 2 | Errore di configurazione: manifest o catalogo mancante o corrotto, config non valida, `gum` assente e rifiutato |
+| 2 | Errore di configurazione: manifest o catalogo mancante o corrotto, config non valida, `gum` assente e rifiutato. Anche i rifiuti di `setup.sh` e `hire.sh` (ruolo fuori catalogo, id duplicato, destinazione occupata) |
 
 La distinzione conta negli script: 1 vuol dire "hai sbagliato comando", 2 vuol dire "il progetto non è in uno stato utilizzabile".

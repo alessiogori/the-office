@@ -149,23 +149,7 @@ print("#%02x%02x%02x" % (int(r * 255), int(g * 255), int(b * 255)))
 PY
 }
 
-# Sostituisce i segnaposto di un template e scrive il risultato.
-# Usata solo da chi ha bisogno di rendere un singolo file: la generazione
-# completa di una persona passa dal blocco python unico qui sotto.
-_roster_render() {
-  local src="$1" dest="$2" name="$3" label="$4" id="$5"
-  python3 - "$src" "$dest" "$name" "$label" "$id" <<'PY'
-import sys
-src, dest, name, label, agent_id = sys.argv[1:6]
-text = open(src).read()
-text = (text.replace("__AGENT_NAME__", name)
-            .replace("__ROLE_LABEL__", label)
-            .replace("__AGENT_ID__", agent_id))
-open(dest, "w").write(text)
-PY
-}
-
-# roster_generate_person <slug> <nome> <id> <dest_agents_dir> <team_json>
+# roster_generate_person <slug> <nome> <id> <dest_agents_dir>
 #
 # Un solo processo python: prima ne servivano quindici, e ognuno riapriva e
 # riparsava il catalogo da 36 ruoli. Su un team di cinque persone erano

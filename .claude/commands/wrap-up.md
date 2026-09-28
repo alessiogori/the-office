@@ -9,7 +9,7 @@ Chiudi la sessione. Esegui i passi nell'ordine, senza saltarne nessuno.
 
 ## 1. HEARTBEAT.md
 
-Aggiorna `agents/<tuo-ruolo>/HEARTBEAT.md`. Mantieni la struttura di sezioni già presente nel file — sostituisci il contenuto, non il formato. Compila la data con `date "+%Y-%m-%d"`.
+Aggiorna `<folder>/HEARTBEAT.md`, dove `<folder>` è il campo omonimo della tua voce in `shared-context/TEAM.json`. Mantieni la struttura di sezioni già presente nel file — sostituisci il contenuto, non il formato. Compila la data con `date "+%Y-%m-%d"`.
 
 L'HEARTBEAT è il tuo unico punto di ripresa alla sessione successiva: se una cosa non è scritta lì, alla prossima sessione non esiste.
 
@@ -32,4 +32,4 @@ Aggiorna la tua sezione in `docs/sessions/<data>-session.md` seguendo la procedu
 
 ## 5. Riepilogo
 
-Chiudi con un riepilogo di massimo 5 righe: cosa hai fatto, cosa resta aperto, da chi dipendi. Se sei Alessio, aggiungi lo stato del team leggendo gli HEARTBEAT degli altri cinque agenti.
+Chiudi con un riepilogo di massimo 5 righe: cosa hai fatto, cosa resta aperto, da chi dipendi. Se hai un ruolo di coordinamento (`coordinator: true` nel manifest), aggiungi lo stato del team leggendo gli HEARTBEAT degli altri agenti.

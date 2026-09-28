@@ -32,6 +32,30 @@ print("%02x%02x%02x" % (int(r * 0.18), int(g * 0.18), int(b * 0.18)))
 PY
 }
 
+# run_iterm_window <nome-sessione> <r> <g> <b> <comando>
+# Apre una finestra iTerm2 dedicata (non un tab). Il nome sessione è quello
+# che msg.sh e ack.sh cercano per recapitare i messaggi.
+run_iterm_window() {
+  osascript - "$@" <<'APPLESCRIPT' >/dev/null
+on run argv
+  set sessionName to item 1 of argv
+  set r to (item 2 of argv) as integer
+  set g to (item 3 of argv) as integer
+  set b to (item 4 of argv) as integer
+  set theCommand to item 5 of argv
+  tell application "iTerm2"
+    activate
+    set w to (create window with default profile)
+    tell current session of current tab of w
+      set name to sessionName
+      set background color to {r, g, b}
+      write text theCommand
+    end tell
+  end tell
+end run
+APPLESCRIPT
+}
+
 open_window() {
   local agent="$1"
   local name role accent bg r g b
@@ -58,19 +82,11 @@ open_window() {
   g=$(( 16#${bg:2:2} * 257 ))
   b=$(( 16#${bg:4:2} * 257 ))
 
-  osascript <<APPLESCRIPT
-tell application "iTerm2"
-  activate
-  -- Crea sempre una nuova finestra dedicata (non un tab)
-  set w to (create window with default profile)
-  tell current session of current tab of w
-    -- Imposta il nome sessione: usato da msg.sh/ack.sh per il lookup
-    set name to "$name"
-    set background color to {$r, $g, $b}
-    write text "cd '$PROJECT_DIR' && ./agents/launch.sh $agent"
-  end tell
-end tell
-APPLESCRIPT
+  # Nome, colore e comando passano come argomenti: un nome o un percorso con
+  # virgolette o apici non deve poter rompere lo script AppleScript.
+  local command
+  command="cd $(printf '%q' "$PROJECT_DIR") && ./agents/launch.sh $(printf '%q' "$agent")"
+  run_iterm_window "$name" "$r" "$g" "$b" "$command"
 
   echo "  ✓ $role — $name"
 }
@@ -86,17 +102,8 @@ open_dashboard_window() {
   local g=$(( 16#08 * 257 ))
   local b=$(( 16#10 * 257 ))
 
-  osascript <<APPLESCRIPT
-tell application "iTerm2"
-  activate
-  set w to (create window with default profile)
-  tell current session of current tab of w
-    set name to "Dashboard"
-    set background color to {$r, $g, $b}
-    write text "cd '$PROJECT_DIR' && ./agents/live-dashboard.sh"
-  end tell
-end tell
-APPLESCRIPT
+  run_iterm_window "Dashboard" "$r" "$g" "$b" \
+    "cd $(printf '%q' "$PROJECT_DIR") && ./agents/live-dashboard.sh"
 
   echo "  ✓ Dashboard (live)"
 }

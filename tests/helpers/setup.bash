@@ -25,3 +25,32 @@ teardown_office_test() {
 use_manifest() {
   cp "$OFFICE_ROOT/tests/fixtures/$1" "$OFFICE_SHARED_DIR/TEAM.json"
 }
+
+# Mette nel PATH un osascript finto: salva lo script ricevuto su stdin e gli
+# argomenti, e risponde "OK". Serve a verificare cosa verrebbe eseguito in
+# iTerm2 senza aprire finestre. Va chiamata dopo setup_office_test.
+stub_osascript() {
+  mkdir -p "$OFFICE_TEST_DIR/bin"
+  cat > "$OFFICE_TEST_DIR/bin/osascript" <<'STUB'
+#!/usr/bin/env bash
+dir="$(dirname "$0")/.."
+cat >> "$dir/osascript.script"
+for a in "$@"; do printf '%s\n' "$a"; done >> "$dir/osascript.args"
+echo OK
+STUB
+  chmod +x "$OFFICE_TEST_DIR/bin/osascript"
+  export PATH="$OFFICE_TEST_DIR/bin:$PATH"
+  unset OFFICE_NO_ITERM
+}
+
+# Installa team-valid.json con un nome che contiene virgolette e apici.
+use_manifest_with_quotes() {
+  python3 - "$OFFICE_ROOT/tests/fixtures/team-valid.json" "$OFFICE_SHARED_DIR/TEAM.json" <<'PY'
+import json, sys
+data = json.load(open(sys.argv[1]))
+for m in data["team"]:
+    if m["id"] == "marwen":
+        m["name"] = 'Marwen "l\'Implacabile"'
+json.dump(data, open(sys.argv[2], "w"), ensure_ascii=False)
+PY
+}

@@ -163,6 +163,11 @@ print('ok' if len(set(colors))==len(colors) else 'duplicati')
   [ -f "$B/CLAUDE.md" ]
 }
 
+@test "il bundle contiene gli hook di stato automatico" {
+  [ -x "$B/agents/claude-hooks/pre-tool.sh" ]
+  [ -x "$B/agents/claude-hooks/stop.sh" ]
+}
+
 @test "il bundle contiene le istruzioni di integrazione" {
   [ -f "$B/INTEGRAZIONE.md" ]
   run grep -q "flow" "$B/INTEGRAZIONE.md"
@@ -287,4 +292,21 @@ JSON
 JSON
   run "$OFFICE_ROOT/setup.sh" --config "$CONFIG" --target "$TARGET"
   [ "$status" -eq 2 ]
+}
+
+@test "una config senza project viene rifiutata con un messaggio, non un traceback" {
+  echo '{ "team": [ { "role": "pm", "name": "Giulia" } ] }' > "$CONFIG"
+  run "$OFFICE_ROOT/setup.sh" --config "$CONFIG" --target "$TARGET"
+  [ "$status" -eq 2 ]
+  assert_output --partial "project"
+  refute_output --partial "Traceback"
+  [ ! -d "$TARGET" ]
+}
+
+@test "i campi facoltativi di project possono mancare" {
+  # genera il proprio
+  echo '{ "project": { "name": "flow" }, "team": [ { "role": "pm", "name": "Giulia" } ] }' > "$CONFIG"
+  run "$OFFICE_ROOT/setup.sh" --config "$CONFIG" --target "$TARGET"
+  assert_success
+  refute_output --partial "Traceback"
 }

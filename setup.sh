@@ -72,6 +72,12 @@ except Exception as e:
     sys.exit(2)
 
 roles = {r["slug"]: r for r in json.load(open(catalog_path))["roles"]}
+
+project = config.get("project")
+if not isinstance(project, dict) or not str(project.get("name") or "").strip():
+    print("Errore: la config deve avere un oggetto 'project' con almeno 'name'.", file=sys.stderr)
+    sys.exit(2)
+
 team = config.get("team", [])
 
 if not team:
@@ -294,6 +300,7 @@ cp -R shared-context/inbox shared-context/queues "\$PROG/shared-context/"
 | \`agents/lib/\` | Le librerie che leggono il team a runtime |
 | \`agents/*.sh\` | msg, ack, setstatus, qtask, hire, dashboard, launch, iterm |
 | \`agents/_authoring/\` | Le regole per scrivere un SOUL.md |
+| \`agents/claude-hooks/\` | Hook Claude Code per lo stato automatico (da registrare a mano) |
 | \`catalog/roles.json\` | Le figure disponibili, per assumere in futuro |
 | \`shared-context/TEAM.json\` | Chi c'è nel team: la sorgente di verità |
 | \`CLAUDE.md\`, \`AGENTS.md\`, \`GEMINI.md\` | Istruzioni per i vari AI tool |
@@ -343,7 +350,7 @@ wizard_collect_interactive() {
       gum style --foreground 196 "Da '$name' non ricavo un nome di cartella. Usa lettere o numeri."
       continue
     fi
-    if dir_non_vuota "$EXPORT_ROOT/$slug"; then
+    if [ -z "$TARGET_DIR" ] && dir_non_vuota "$EXPORT_ROOT/$slug"; then
       gum style --foreground 196 "Esiste già un export in $EXPORT_ROOT/$slug. Scegli un altro nome o rimuovilo."
       continue
     fi
@@ -436,7 +443,9 @@ for m in json.load(open(sys.argv[1]))["team"]:
     print(f"  {m['name']:<14} {m['role']}")
 PY
   echo ""
-  gum confirm "Esporto il bundle in $EXPORT_ROOT/$slug?" || { echo "Setup annullato."; exit 0; }
+  local destination="Esporto il bundle in $EXPORT_ROOT/$slug?"
+  [ -n "$TARGET_DIR" ] && destination="Installo il team in $TARGET_DIR?"
+  gum confirm "$destination" || { echo "Setup annullato."; exit 0; }
 
   validate_config "$CONFIG_FILE"
 }
@@ -449,14 +458,19 @@ else
   wizard_collect_interactive
 fi
 
-PROJECT_NAME=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1]))['project']['name'])" "$CONFIG_FILE")
-PROJECT_DESC=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1]))['project']['description'])" "$CONFIG_FILE")
-TECH_STACK=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1]))['project']['stack'])" "$CONFIG_FILE")
-BRAND_NAME=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1]))['project']['brand'])" "$CONFIG_FILE")
+# Solo "name" è obbligatorio (lo verifica validate_config): gli altri campi
+# possono mancare, e diventano stringhe vuote.
+project_field() {
+  python3 -c "import json,sys; print(json.load(open(sys.argv[1]))['project'].get(sys.argv[2]) or '')" "$CONFIG_FILE" "$1"
+}
+PROJECT_NAME=$(project_field name)
+PROJECT_DESC=$(project_field description)
+TECH_STACK=$(project_field stack)
+BRAND_NAME=$(project_field brand)
 
 # ── Destinazione: export (default) o installazione diretta ────────────────────
 if [ -z "$TARGET_DIR" ]; then
-  TARGET_DIR=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1]))['project'].get('target',''))" "$CONFIG_FILE")
+  TARGET_DIR=$(project_field target)
 fi
 
 if [ -n "$TARGET_DIR" ]; then
@@ -472,7 +486,7 @@ if [ -n "$TARGET_DIR" ]; then
 
     if [ -n "$FORCE" ]; then
       echo "Procedo comunque (--force)." >&2
-    elif [ -t 0 ] && [ -z "$CONFIG_FILE" ]; then
+    elif [ -t 0 ] && [ -n "$WIZARD_TMP_CONFIG" ]; then
       printf "Continuare? [s/N]: " >&2
       read -r conferma
       if [ "$(echo "$conferma" | tr '[:upper:]' '[:lower:]')" != "s" ]; then
@@ -500,8 +514,17 @@ else
   fi
 fi
 
+# Prima di scrivere qualsiasi file: una conferma interattiva autorizza a
+# sovrascrivere la configurazione, non ad azzerare un team esistente.
+if [ -s "$TARGET_DIR/shared-context/TEAM.json" ] && [ -z "$FORCE" ]; then
+  echo "Errore: $TARGET_DIR/shared-context/TEAM.json esiste già." >&2
+  echo "Rigenerare azzererebbe il team, lasciando orfane le cartelle degli agenti." >&2
+  echo "Per aggiungere una persona usa ./agents/hire.sh; per rifare tutto usa --force." >&2
+  exit 2
+fi
+
 # ── Struttura ─────────────────────────────────────────────────────────────────
-mkdir -p "$TARGET_DIR/agents/lib" "$TARGET_DIR/agents/_authoring" \
+mkdir -p "$TARGET_DIR/agents/lib" "$TARGET_DIR/agents/_authoring" "$TARGET_DIR/agents/claude-hooks" \
          "$TARGET_DIR/shared-context/inbox" "$TARGET_DIR/shared-context/queues" \
          "$TARGET_DIR/catalog" "$TARGET_DIR/docs/sessions"
 
@@ -589,12 +612,6 @@ EOF
 
 
 # ── Persone e manifest ────────────────────────────────────────────────────────
-if [ -s "$TARGET_DIR/shared-context/TEAM.json" ] && [ -z "$FORCE" ]; then
-  echo "Errore: $TARGET_DIR/shared-context/TEAM.json esiste già." >&2
-  echo "Rigenerare azzererebbe il team, lasciando orfane le cartelle degli agenti." >&2
-  echo "Per aggiungere una persona usa ./agents/hire.sh; per rifare tutto usa --force." >&2
-  exit 2
-fi
 echo '{"version":1,"team":[]}' > "$TARGET_DIR/shared-context/TEAM.json"
 
 COUNT=$(python3 -c "import json,sys; print(len(json.load(open(sys.argv[1]))['team']))" "$CONFIG_FILE")
@@ -643,6 +660,10 @@ done
 cp "$SCRIPT_DIR/agents/lib/team.sh"   "$TARGET_DIR/agents/lib/team.sh"
 cp "$SCRIPT_DIR/agents/lib/roster.sh" "$TARGET_DIR/agents/lib/roster.sh"
 cp "$SCRIPT_DIR/agents/lib/tui.sh"    "$TARGET_DIR/agents/lib/tui.sh"
+for h in pre-tool.sh stop.sh; do
+  cp "$SCRIPT_DIR/agents/claude-hooks/$h" "$TARGET_DIR/agents/claude-hooks/$h"
+  chmod +x "$TARGET_DIR/agents/claude-hooks/$h"
+done
 rm -rf "$TARGET_DIR/catalog/templates"
 cp -R "$SCRIPT_DIR/catalog/templates" "$TARGET_DIR/catalog/templates"
 cp "$SCRIPT_DIR/catalog/roles.json"   "$TARGET_DIR/catalog/roles.json"
