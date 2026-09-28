@@ -166,6 +166,8 @@ Costruisce il prompt dalla cartella indicata dal manifest e avvia Claude Code. S
 
 `--dry-run` serve a verificare cosa verrebbe passato, senza consumare una sessione.
 
+Gli agenti girano su **Sonnet** (`claude --model sonnet`). Per un modello diverso: `OFFICE_MODEL=<modello> ./agents/launch.sh <id>`. Vale anche per `iterm.sh`, che passa da `launch.sh`.
+
 ## iterm.sh — una finestra per agente
 
 ```bash

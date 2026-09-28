@@ -2,10 +2,13 @@
 # The Office — Launch agent
 # Uso: ./agents/launch.sh [--dry-run] <agente>
 # Esempio: ./agents/launch.sh stefano
+#
+# Gli agenti girano su Sonnet. OFFICE_MODEL=<modello> lo sostituisce.
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$SCRIPT_DIR/lib/team.sh"
 PROJECT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
+MODEL="${OFFICE_MODEL:-sonnet}"
 
 DRY_RUN=""
 if [ "${1:-}" = "--dry-run" ]; then
@@ -43,4 +46,4 @@ if [ -n "$DRY_RUN" ]; then
 fi
 
 cd "$PROJECT_DIR" || exit 1
-claude "$PROMPT"
+claude --model "$MODEL" "$PROMPT"

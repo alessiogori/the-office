@@ -90,6 +90,28 @@ teardown() { teardown_office_test; }
   assert_output --partial "agents/stefano/IDENTITY.md"
 }
 
+@test "launch avvia gli agenti con Sonnet" {
+  mkdir -p "$BATS_TEST_TMPDIR/bin"
+  printf '#!/bin/sh\nprintf "%%s\\n" "$@" > "%s/claude.args"\n' "$BATS_TEST_TMPDIR" > "$BATS_TEST_TMPDIR/bin/claude"
+  chmod +x "$BATS_TEST_TMPDIR/bin/claude"
+  PATH="$BATS_TEST_TMPDIR/bin:$PATH" run "$OFFICE_ROOT/agents/launch.sh" stefano
+  assert_success
+  run head -2 "$BATS_TEST_TMPDIR/claude.args"
+  assert_output "--model
+sonnet"
+}
+
+@test "OFFICE_MODEL sostituisce il modello di default" {
+  mkdir -p "$BATS_TEST_TMPDIR/bin"
+  printf '#!/bin/sh\nprintf "%%s\\n" "$@" > "%s/claude.args"\n' "$BATS_TEST_TMPDIR" > "$BATS_TEST_TMPDIR/bin/claude"
+  chmod +x "$BATS_TEST_TMPDIR/bin/claude"
+  OFFICE_MODEL=haiku PATH="$BATS_TEST_TMPDIR/bin:$PATH" run "$OFFICE_ROOT/agents/launch.sh" stefano
+  assert_success
+  run head -2 "$BATS_TEST_TMPDIR/claude.args"
+  assert_output "--model
+haiku"
+}
+
 @test "launch rifiuta un agente fuori dal manifest" {
   run "$OFFICE_ROOT/agents/launch.sh" --dry-run pippo
   assert_failure

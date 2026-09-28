@@ -17,7 +17,7 @@ Non c'è codice applicativo: sono script bash, dati JSON e markdown. Il resto
 ## Comandi
 
 ```bash
-./agents/launch.sh <agente>            # avvia Claude Code col prompt di ruolo
+./agents/launch.sh <agente>            # avvia Claude Code (Sonnet) col prompt di ruolo
 ./agents/iterm.sh <agente|all>         # apre finestre iTerm2 dedicate (una per agente)
 ./agents/setstatus.sh <agente> <WORKING|IDLE|STANDBY> ["task"]
 ./agents/with-status.sh <agente> "<task>" -- <comando>   # wrap: WORKING → comando → IDLE

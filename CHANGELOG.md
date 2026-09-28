@@ -25,6 +25,15 @@ corrispondente.
 
 ---
 
+## [1.14.2] — 2026-09-28
+
+### Modificato
+- `launch.sh` avvia ogni agente con `--model sonnet`: prima ereditava il
+  modello di default di Claude Code. `OFFICE_MODEL` lo sostituisce. Vale anche
+  per `iterm.sh` e per i progetti generati, che copiano lo script.
+
+---
+
 ## [1.14.1] — 2026-09-28
 
 ### Aggiunto
