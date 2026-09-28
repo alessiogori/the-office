@@ -43,6 +43,10 @@ git submodule update --init --recursive   # una volta, per bats-core
 ./tests/run.sh tests/team-lib.bats        # un solo file
 ```
 
+### Changelog
+
+`CHANGELOG.md`, versioni `X.Y.Z`: `Y` sale al primo rilascio di ogni giornata di lavoro e azzera `Z`, `Z` sale a ogni rilascio successivo nello stesso giorno, `X` solo su richiesta esplicita dell'utente. Mai lasciare voci in `[Unreleased]`: ogni commit che chiude una lavorazione aggiunge la sua sezione versionata.
+
 I test girano su una `shared-context/` temporanea via `OFFICE_SHARED_DIR`: non toccano mai lo stato reale del repo. La suite del wizard genera progetti veri in directory temporanee, quindi è la più lenta.
 
 ## Architettura
