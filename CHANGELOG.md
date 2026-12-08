@@ -25,6 +25,20 @@ corrispondente.
 
 ---
 
+## [1.15.0] — 2026-12-08
+
+### Modificato
+- Documentazione riorganizzata nel formato a sezioni: `docs/README.md` e
+  `docs/INDEX.md`, analisi tecnica in `docs/tecnica/` (8 capitoli con
+  riferimenti `file:linea`), schede d'uso in `docs/funzionale/` (8 schede a
+  10 punti), template in `docs/templates/`.
+- Il catalogo dei ruoli e il suo generatore passano in `docs/reference/`:
+  `python3 docs/reference/genera-catalogo.py > docs/reference/catalogo-ruoli.md`.
+- Le guide precedenti sono archiviate, read-only, in `docs/archivio/deprecati/`;
+  link di `README.md` e `CLAUDE.md` aggiornati.
+
+---
+
 ## [1.14.3] — 2026-09-28
 
 ### Aggiunto

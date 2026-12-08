@@ -2,8 +2,9 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-> Documentazione completa in [`docs/`](docs/README.md): guida introduttiva, catalogo dei
-> ruoli, reference dei comandi, architettura, anime, testing.
+> Documentazione completa in [`docs/`](docs/README.md) ([indice](docs/INDEX.md)): analisi
+> tecnica in `docs/tecnica/`, schede d'uso in `docs/funzionale/`, catalogo dei ruoli in
+> `docs/reference/` (rigenerato da `docs/reference/genera-catalogo.py`).
 
 ## Cos'è questo repo
 

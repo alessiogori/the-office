@@ -279,13 +279,14 @@ Guide complete in [`docs/`](docs/README.md):
 
 | Documento | Contenuto |
 |-----------|-----------|
-| [Guida introduttiva](docs/getting-started.md) | Dal clone al primo agente avviato |
-| [Catalogo dei ruoli](docs/catalogo-ruoli.md) | Le 36 figure, con confini e attriti |
-| [Comandi](docs/comandi.md) | Reference di tutti gli script |
-| [Architettura](docs/architettura.md) | Come è fatto, e perché così |
-| [Le anime](docs/anime.md) | Cos'è un SOUL.md e come si scrive |
-| [Estendere il catalogo](docs/estendere-il-catalogo.md) | Aggiungere una figura |
-| [Testing](docs/testing.md) | La suite bats |
+| [Indice](docs/INDEX.md) | Navigazione per ruolo e per attività |
+| [Composizione del team](docs/funzionale/01-composizione-team.md) | Dal clone al bundle esportato |
+| [Catalogo dei ruoli](docs/reference/catalogo-ruoli.md) | Le 36 figure, con confini e attriti |
+| [Script operativi](docs/tecnica/06-script-agenti.md) | Reference di tutti gli script |
+| [Architettura](docs/tecnica/01-architettura.md) | Come è fatto, e perché così |
+| [Anime e identità](docs/tecnica/07-anime-identita.md) | Cos'è un SOUL.md e come si scrive |
+| [Estendere il catalogo](docs/funzionale/08-estendere-catalogo.md) | Aggiungere una figura |
+| [Testing](docs/tecnica/08-testing.md) | La suite bats |
 
 ## Licenza
 

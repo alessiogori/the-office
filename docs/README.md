@@ -1,41 +1,69 @@
-# Documentazione — the-office
+# Documentazione the-office
 
-Un sistema multi-agente in cui componi il team che ti serve, da un catalogo di 36 figure, e ogni agente ha confini di accesso reali e un attrito dichiarato verso i colleghi.
+Un sistema multi-agente in cui componi il team che ti serve da un catalogo di 36 figure: ogni agente ha confini di accesso reali e un attrito dichiarato verso i colleghi. Per l'indice operativo vedi [`INDEX.md`](INDEX.md).
 
-## Da dove iniziare
+## Struttura
 
-| Documento | Quando leggerlo |
-|-----------|-----------------|
-| [Guida introduttiva](getting-started.md) | Prima installazione: dal clone al primo agente avviato |
-| [Catalogo dei ruoli](catalogo-ruoli.md) | Devi scegliere chi mettere nel team |
-| [Comandi](comandi.md) | Reference di tutti gli script, opzione per opzione |
-| [Architettura](architettura.md) | Devi modificare il sistema, non solo usarlo |
-| [Le anime](anime.md) | Vuoi capire o scrivere un `SOUL.md` |
-| [Estendere il catalogo](estendere-il-catalogo.md) | Ti serve una figura che non c'è |
-| [Testing](testing.md) | Stai contribuendo al codice: 159 test, circa 45 secondi |
+```
+docs/
+├── README.md                questo file
+├── INDEX.md                 navigazione per ruolo e attività
+├── tecnica/                 analisi tecnica (8 capitoli)
+├── funzionale/              analisi funzionale per modulo (8 schede)
+├── reference/               catalogo dei ruoli generato da catalog/roles.json
+├── templates/               TEMPLATE-analisi-funzionale.md, TEMPLATE-TODO.md
+├── archivio/                documentazione storica, read-only
+│   └── deprecati/    (7)    guide del formato precedente
+├── superpowers/             piani e spec gestiti da superpowers (non toccare)
+└── sessions/                (runtime) file di sessione giornalieri degli agenti
+```
 
-## In due minuti
+## Convenzioni
+
+- **Lingua:** italiano.
+- **Stile:** tabelle, blocchi codice, diagrammi ASCII; riferimenti `file:linea`; niente prosa lunga.
+- **Nuove analisi:** in `funzionale/` numerate `NN-<modulo>.md`, oppure `analisi-<nome>.md` partendo da [`templates/TEMPLATE-analisi-funzionale.md`](templates/TEMPLATE-analisi-funzionale.md).
+- **TODO:** formato in [`templates/TEMPLATE-TODO.md`](templates/TEMPLATE-TODO.md); a lavoro chiuso vanno in `archivio/piani/`.
+- **`docs/sessions/`:** riservata ai file `YYYY-MM-DD-session.md` scritti dagli agenti (vedi `CLAUDE.md`), non è documentazione.
+
+## Quick start
 
 ```bash
 git clone --recurse-submodules https://github.com/alessiogori/the-office.git
 cd the-office
-./setup.sh
+./setup.sh                    # wizard: esporta il team in exports/<progetto>/
 ```
 
-Il wizard chiede quante persone servono, chi coordina, e che ruolo ha ciascun altro. Esporta in `exports/<nome-progetto>/` un bundle autonomo dove ogni persona ha una cartella, un'identità e dei confini, e dove gli script sanno chi c'è. Lo innesti nel tuo progetto seguendo l'`INTEGRAZIONE.md` che trovi dentro.
+| Voglio… | Vedi |
+|---|---|
+| Comporre un team | [`funzionale/01-composizione-team.md`](funzionale/01-composizione-team.md) |
+| Innestare il bundle in un progetto | [`funzionale/02-integrazione-bundle.md`](funzionale/02-integrazione-bundle.md) |
+| Scegliere i ruoli | [`reference/catalogo-ruoli.md`](reference/catalogo-ruoli.md) |
+| Avviare gli agenti | [`funzionale/04-avvio-agenti.md`](funzionale/04-avvio-agenti.md) |
+| Capire l'architettura | [`tecnica/01-architettura.md`](tecnica/01-architettura.md) |
+| Reference di tutti gli script | [`tecnica/06-script-agenti.md`](tecnica/06-script-agenti.md) |
+| Scrivere un `SOUL.md` | [`tecnica/07-anime-identita.md`](tecnica/07-anime-identita.md) |
+| Contribuire (test) | [`tecnica/08-testing.md`](tecnica/08-testing.md) |
 
-Poi:
+### Requisiti
 
-```bash
-cd <tuo-progetto>          # dove hai innestato il bundle
-./agents/dashboard.sh     # chi c'è, chi lavora, su cosa
-./agents/iterm.sh all     # una finestra per ciascuno
-```
+| Cosa | Obbligatorio |
+|---|---|
+| `bash` 3.2+, `python3` | sì |
+| `gum` | solo per wizard e `hire.sh` interattivo |
+| iTerm2 (macOS) | no: consegna dei messaggi in finestra |
+| `git` con submodule | solo per i test |
 
-## I tre concetti che spiegano tutto il resto
+## Aggiornamento
 
-**Il catalogo è il possibile, il manifest è l'attuale.** `catalog/roles.json` descrive 36 figure con le loro competenze e i loro limiti. `shared-context/TEAM.json` dice chi c'è davvero in *questo* progetto. Nessuno script contiene un elenco di agenti: leggono tutti il manifest.
+- **`tecnica/` e `funzionale/`** — manuali: aggiornare quando cambia comportamento o architettura, nello stesso commit del codice.
+- **`reference/`** — automatica:
+  ```bash
+  python3 docs/reference/genera-catalogo.py > docs/reference/catalogo-ruoli.md
+  ```
+- **`archivio/`** — read-only.
+- **`superpowers/`** — gestita da superpowers, fuori da questa struttura.
 
-**L'identità è generata, l'anima è scritta.** `IDENTITY.md` — cosa un agente può e non può toccare — è derivato meccanicamente dai dati del ruolo, perché i confini devono essere prevedibili. `SOUL.md` — come pensa, cosa rifiuta — è scritto, e per le figure che non ne hanno una in catalogo viene scritto al primo avvio, calato sul progetto reale.
+## Changelog
 
-**Il conflitto è progettato.** Ogni ruolo ha un campo `tension`: contro chi spinge e su cosa. Un tester che approva tutto e un product manager che accetta ogni richiesta non aggiungono niente a una sessione singola. La frizione è la ragione per cui vale la pena avere più agenti.
+`/CHANGELOG.md` (root), versioni `X.Y.Z` secondo le convenzioni in `/CLAUDE.md`.

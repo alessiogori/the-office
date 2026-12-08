@@ -1,6 +1,6 @@
 # Catalogo dei ruoli
 
-Le figure che puoi mettere in un team. **La sorgente di verità è `catalog/roles.json`**: questo documento ne è una resa leggibile, rigenerata dallo script `docs/genera-catalogo.py`. Non modificarlo a mano.
+Le figure che puoi mettere in un team. **La sorgente di verità è `catalog/roles.json`**: questo documento ne è una resa leggibile, rigenerata dallo script `docs/reference/genera-catalogo.py`. Non modificarlo a mano.
 
 Al momento: **36 figure** in 7 categorie, di cui 5 di coordinamento.
 
@@ -785,7 +785,7 @@ Costi, prezzi, margine unitario. Sa quanto costa servire un cliente e a che punt
 ## Rigenerare questo documento
 
 ```bash
-python3 docs/genera-catalogo.py > docs/catalogo-ruoli.md
+python3 docs/reference/genera-catalogo.py > docs/reference/catalogo-ruoli.md
 ```
 
-Per aggiungere una figura vedi [Estendere il catalogo](estendere-il-catalogo.md).
+Per aggiungere una figura vedi [Estendere il catalogo](../funzionale/08-estendere-catalogo.md).

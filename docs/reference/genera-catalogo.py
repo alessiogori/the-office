@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
-"""Genera docs/catalogo-ruoli.md da catalog/roles.json.
+"""Genera docs/reference/catalogo-ruoli.md da catalog/roles.json.
 
 Il catalogo è la sorgente di verità: questa reference non va scritta a mano,
 altrimenti diverge al primo ruolo aggiunto.
 
-    python3 docs/genera-catalogo.py > docs/catalogo-ruoli.md
+    python3 docs/reference/genera-catalogo.py > docs/reference/catalogo-ruoli.md
 """
 import json
 import os
 import sys
 from collections import OrderedDict
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 CATALOG = os.path.join(ROOT, "catalog", "roles.json")
 
 
@@ -38,7 +38,7 @@ def main():
     p()
     p("Le figure che puoi mettere in un team. **La sorgente di verità è "
       "`catalog/roles.json`**: questo documento ne è una resa leggibile, rigenerata "
-      "dallo script `docs/genera-catalogo.py`. Non modificarlo a mano.")
+      "dallo script `docs/reference/genera-catalogo.py`. Non modificarlo a mano.")
     p()
     p(f"Al momento: **{len(roles)} figure** in {len(cats)} categorie, "
       f"di cui {n_coord} di coordinamento.")
@@ -105,10 +105,10 @@ def main():
     p("## Rigenerare questo documento")
     p()
     p("```bash")
-    p("python3 docs/genera-catalogo.py > docs/catalogo-ruoli.md")
+    p("python3 docs/reference/genera-catalogo.py > docs/reference/catalogo-ruoli.md")
     p("```")
     p()
-    p("Per aggiungere una figura vedi [Estendere il catalogo](estendere-il-catalogo.md).")
+    p("Per aggiungere una figura vedi [Estendere il catalogo](../funzionale/08-estendere-catalogo.md).")
 
 
 if __name__ == "__main__":
